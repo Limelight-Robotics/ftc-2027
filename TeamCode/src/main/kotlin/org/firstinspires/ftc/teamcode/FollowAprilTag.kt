@@ -49,15 +49,9 @@ class FollowAprilTag : LinearOpMode() {
                     val rightPower = clipped(position.x * strafeGain, 0.30) * drivePowerMultiplier
                     val bearingRadians = atan2(position.x, position.z)
                     val rotatePower = clipped(bearingRadians * rotateGain, 0.45) * drivePowerMultiplier
-                    robot.drive(forwardPower, rightPower, rotatePower)
 
-                    telemetry.addData("Tag distance", "%.2f m", horizontalDistance)
-                    telemetry.addData("Distance error", "%.2f m", forwardError)
-                    telemetry.addData("Lateral error", "%.2f m", position.x)
-                    telemetry.addData("Forward depth", "%.2f m", position.z)
-                    telemetry.addData("Bearing", "%.1f deg", bearingRadians * 180.0 / PI)
-                    telemetry.addData("Rotate power", "%.2f", rotatePower)
-                    telemetry.addData("Tag", result.tagId())
+                    robot.drive(forwardPower, rightPower, rotatePower)
+                    updateTelemetry()
                 }
                 telemetry.update()
                 idle()
@@ -93,5 +87,15 @@ class FollowAprilTag : LinearOpMode() {
         if (!result.isValid) return null
         if (tagId < 0 || result.getFiducialResults().any { it.fiducialId == tagId }) return result
         return null
+    }
+
+    private fun updateTelemetry() {
+        telemetry.addData("Tag distance", "%.2f m", horizontalDistance)
+        telemetry.addData("Distance error", "%.2f m", forwardError)
+        telemetry.addData("Lateral error", "%.2f m", position.x)
+        telemetry.addData("Forward depth", "%.2f m", position.z)
+        telemetry.addData("Bearing", "%.1f deg", bearingRadians * 180.0 / PI)
+        telemetry.addData("Rotate power", "%.2f", rotatePower)
+        telemetry.addData("Tag", result.tagId())
     }
 }

@@ -36,14 +36,14 @@ class EncoderWheelTest : OpMode() {
         resetButtonWasPressed = gamepad1.a
 
         odometry.update()
+        updateTelemetry()
+    }
+
+    fun updateTelemetry() {
         telemetry.addData("Device status", odometry.deviceStatus)
-        /*
-        telemetry.addData("X encoder count", odometry.encoderX)
-        telemetry.addData("Y encoder count", odometry.encoderY)
-        */
         telemetry.addData("X position", "%.2f m", odometry.getPosX(DistanceUnit.METER))
         telemetry.addData("Y position", "%.2f m", odometry.getPosY(DistanceUnit.METER))
-        telemetry.addData("Heading", "%.1f deg", odometry.getHeading(AngleUnit.DEGREES))
+        telemetry.addData("Heading", "%.2f deg", odometry.getHeading(AngleUnit.DEGREES))
         telemetry.update()
     }
 }

@@ -4,6 +4,7 @@ import java.text.SimpleDateFormat
 // build.gradle in FtcRobotController
 //
 apply plugin: 'com.android.library'
+apply plugin: 'kotlin'
 
 android {
 
@@ -28,3 +29,18 @@ android {
 }
 
 apply from: '../build.dependencies.gradle'
+buildscript {
+    ext.kotlin_version = '2.4.21'
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+dependencies {
+    testImplementation "org.jetbrains.kotlin:kotlin-test:$kotlin_version"
+}
+kotlin {
+    jvmToolchain(25)
+}

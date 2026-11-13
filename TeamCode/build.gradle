@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'kotlin'
 apply plugin: 'org.jetbrains.kotlin.android'
 
 //
@@ -35,8 +36,21 @@ android {
 
 dependencies {
     implementation project(':FtcRobotController')
+    testImplementation "org.jetbrains.kotlin:kotlin-test:$kotlin_version"
 }
 
 configurations.configureEach {
     resolutionStrategy.force 'org.jetbrains:annotations:23.0.0'
+}
+buildscript {
+    ext.kotlin_version = '2.4.21'
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+kotlin {
+    jvmToolchain(25)
 }
