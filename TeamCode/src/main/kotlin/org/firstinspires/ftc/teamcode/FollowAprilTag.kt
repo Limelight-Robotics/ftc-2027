@@ -1,14 +1,10 @@
 package org.firstinspires.ftc.teamcode
 
-import com.qualcomm.hardware.limelightvision.LLResult
-import com.qualcomm.hardware.limelightvision.Limelight3A
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode
+import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.atan2
-import kotlin.math.PI
-import kotlin.math.sqrt
 import kotlin.math.sign
 
 @Autonomous(name = "Follow AprilTag", group = "Robot")
@@ -22,43 +18,42 @@ class FollowAprilTag : LinearOpMode() {
 
     override fun runOpMode() {
         val robot = Robot(hardwareMap)
-        val limelight = hardwareMap.get(Limelight3A::class.java, "limelight")
 
         telemetry.setMsTransmissionInterval(50)
-        limelight.pipelineSwitch(0)
-        limelight.start()
+        robot.vision.start()
         telemetry.addLine("Limelight ready; point it at an AprilTag")
         telemetry.update()
         waitForStart()
 
         try {
             while (opModeIsActive()) {
-                val result = limelight.latestResultForTag(targetTagId)
-                val targetPose = result?.getFiducialResults()
-                    ?.firstOrNull { targetTagId < 0 || it.fiducialId == targetTagId }
-                    ?.targetPoseRobotSpace
-
-                if (targetPose == null) {
-                    robot.stop()
+                val target = robot.vision.latestAprilTag(targetTagId)
+                if (target == null) {
+                    robot.stopDriveTrain()
                     telemetry.addLine("No AprilTag target")
                 } else {
-                    val position = targetPose.position
-                    val horizontalDistance = sqrt(position.x * position.x + position.z * position.z)
-                    val forwardError = horizontalDistance - targetDistanceMeters
+                    val forwardError = target.horizontalDistanceMeters - targetDistanceMeters
                     val forwardPower = chasePower(forwardError, forwardGain, 0.65)
-                    val rightPower = clipped(position.x * strafeGain, 0.30) * drivePowerMultiplier
-                    val bearingRadians = atan2(position.x, position.z)
-                    val rotatePower = clipped(bearingRadians * rotateGain, 0.45) * drivePowerMultiplier
+                    val rightPower = clipped(target.xMeters * strafeGain, 0.30) * drivePowerMultiplier
+                    val rotatePower = clipped(target.bearingRadians * rotateGain, 0.45) * drivePowerMultiplier
 
                     robot.drive(forwardPower, rightPower, rotatePower)
-                    updateTelemetry()
+                    updateTelemetry(
+                        horizontalDistance = target.horizontalDistanceMeters,
+                        forwardError = forwardError,
+                        positionX = target.xMeters,
+                        positionZ = target.zMeters,
+                        bearingRadians = target.bearingRadians,
+                        rotatePower = rotatePower,
+                        tagId = target.id
+                    )
                 }
                 telemetry.update()
                 idle()
             }
         } finally {
-            robot.stop()
-            limelight.stop()
+            robot.stopDriveTrain()
+            robot.vision.stop()
         }
     }
 
@@ -78,24 +73,21 @@ class FollowAprilTag : LinearOpMode() {
         return power * drivePowerMultiplier
     }
 
-    private fun LLResult.tagId(): Int {
-        return getFiducialResults().firstOrNull()?.fiducialId ?: -1
-    }
-
-    private fun Limelight3A.latestResultForTag(tagId: Int): LLResult? {
-        val result = latestResult ?: return null
-        if (!result.isValid) return null
-        if (tagId < 0 || result.getFiducialResults().any { it.fiducialId == tagId }) return result
-        return null
-    }
-
-    private fun updateTelemetry() {
+    private fun updateTelemetry(
+        horizontalDistance: Double,
+        forwardError: Double,
+        positionX: Double,
+        positionZ: Double,
+        bearingRadians: Double,
+        rotatePower: Double,
+        tagId: Int
+    ) {
         telemetry.addData("Tag distance", "%.2f m", horizontalDistance)
         telemetry.addData("Distance error", "%.2f m", forwardError)
-        telemetry.addData("Lateral error", "%.2f m", position.x)
-        telemetry.addData("Forward depth", "%.2f m", position.z)
+        telemetry.addData("Lateral error", "%.2f m", positionX)
+        telemetry.addData("Forward depth", "%.2f m", positionZ)
         telemetry.addData("Bearing", "%.1f deg", bearingRadians * 180.0 / PI)
         telemetry.addData("Rotate power", "%.2f", rotatePower)
-        telemetry.addData("Tag", result.tagId())
+        telemetry.addData("Tag", tagId)
     }
 }

@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode
 
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver
 import com.qualcomm.robotcore.eventloop.opmode.OpMode
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit
@@ -8,24 +7,18 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit
 
 @TeleOp(name = "Encoder Wheel Test", group = "Testing")
 class EncoderWheelTest : OpMode() {
-    private lateinit var odometry: GoBildaPinpointDriver
+    private lateinit var robot: Robot
     private var resetButtonWasPressed = false
 
     fun resetOdometry() {
-        odometry.resetPosAndIMU()
-        odometry.update()
+        robot.odometry.reset()
 
         telemetry.addLine("Odometry computer reset")
         telemetry.update()
     }
 
     override fun init() {
-        odometry = hardwareMap.get(GoBildaPinpointDriver::class.java, "odo")
-        odometry.setEncoderDirections(
-            GoBildaPinpointDriver.EncoderDirection.FORWARD,
-            GoBildaPinpointDriver.EncoderDirection.REVERSED
-        )
-        odometry.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD)
+        robot = Robot(hardwareMap)
         resetOdometry()
     }
 
@@ -35,15 +28,15 @@ class EncoderWheelTest : OpMode() {
         }
         resetButtonWasPressed = gamepad1.a
 
-        odometry.update()
+        robot.odometry.update()
         updateTelemetry()
     }
 
     fun updateTelemetry() {
-        telemetry.addData("Device status", odometry.deviceStatus)
-        telemetry.addData("X position", "%.2f m", odometry.getPosX(DistanceUnit.METER))
-        telemetry.addData("Y position", "%.2f m", odometry.getPosY(DistanceUnit.METER))
-        telemetry.addData("Heading", "%.2f deg", odometry.getHeading(AngleUnit.DEGREES))
+        telemetry.addData("Device status", robot.odometry.deviceStatus)
+        telemetry.addData("X position", "%.2f m", robot.odometry.x(DistanceUnit.METER))
+        telemetry.addData("Y position", "%.2f m", robot.odometry.y(DistanceUnit.METER))
+        telemetry.addData("Heading", "%.2f deg", robot.odometry.heading(AngleUnit.DEGREES))
         telemetry.update()
     }
 }
