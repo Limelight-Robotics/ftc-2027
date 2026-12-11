@@ -1,11 +1,11 @@
 package org.firstinspires.ftc.teamcode.opcode
 
-import androidx.compose.remote.creation.dsl.sign
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode
 import org.firstinspires.ftc.teamcode.Robot
 import java.lang.Double.max
 import java.lang.Double.min
+import kotlin.math.*
 
 @Autonomous(name = "Follow AprilTag", group = "Robot")
 class FollowAprilTag : LinearOpMode() {
