@@ -18,8 +18,10 @@ open class Robot(
 
     private val customMotors = mutableMapOf<String, DcMotor>()
     private val missingMotors = mutableMapOf<String, DcMotor>()
+    private val motorLuts = mutableMapOf<String, MotorLut>()
 
     val motors: Map<String, DcMotor> = Collections.unmodifiableMap(customMotors)
+    val luts: Map<String, MotorLut> = Collections.unmodifiableMap(motorLuts)
 
     private val frontLeftDrive = findMotor("leftFront", reverse = true, mode = DcMotor.RunMode.RUN_USING_ENCODER)
     private val frontRightDrive = findMotor("rightFront", mode = DcMotor.RunMode.RUN_USING_ENCODER)
@@ -53,6 +55,45 @@ open class Robot(
             return motor
         }
         return missingMotors.getOrPut(name) { noOpMotor(deviceName) }
+    }
+
+    /**
+     * Registers or replaces a [MotorLut] for the motor named [name].
+     */
+    fun motorLut(name: String, lut: MotorLut): MotorLut {
+        motorLuts[name] = lut
+        return lut
+    }
+
+    /**
+     * Creates and registers a [MotorLut] for the motor named [name].
+     *
+     * Example:
+     * ```
+     * robot.motorLut("launcher", 1.0 to 0.45, 2.0 to 0.65, 3.0 to 0.85, interpolate = true)
+     * ```
+     */
+    fun motorLut(
+        name: String,
+        vararg entries: Pair<Double, Double>,
+        interpolate: Boolean = false
+    ): MotorLut {
+        return motorLut(name, MotorLut(*entries, interpolate = interpolate))
+    }
+
+    fun lut(name: String): MotorLut? = motorLuts[name]
+
+    /**
+     * Sets the power of motor [name] using its registered [MotorLut] for [value].
+     * Pass [interpolate] to override the LUT's default flag for this call.
+     */
+    fun setMotorPowerFromLut(
+        name: String,
+        value: Double,
+        interpolate: Boolean? = null
+    ): Double {
+        val lut = checkNotNull(motorLuts[name]) { "No LUT registered for motor '$name'" }
+        return lut.apply(motor(name), value, interpolate ?: lut.interpolate)
     }
 
     fun drive(forward: Double, right: Double, rotate: Double) {
