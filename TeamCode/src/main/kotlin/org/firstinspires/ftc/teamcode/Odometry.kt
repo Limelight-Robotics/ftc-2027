@@ -8,7 +8,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit
 class Odometry(hardwareMap: HardwareMap) {
     private val pinpoint = hardwareMap.get(GoBildaPinpointDriver::class.java, "odo")
 
-    val deviceStatus
+    val deviceStatus: GoBildaPinpointDriver.DeviceStatus?
         get() = pinpoint.deviceStatus
 
     init {

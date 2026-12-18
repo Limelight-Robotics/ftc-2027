@@ -19,7 +19,7 @@ class FollowAprilTag : LinearOpMode() {
     override fun runOpMode() {
         val robot = Robot(hardwareMap)
 
-        telemetry.setMsTransmissionInterval(50)
+        telemetry.msTransmissionInterval = 50
         robot.vision.start()
         telemetry.addLine("Limelight ready; point it at an AprilTag")
         telemetry.update()

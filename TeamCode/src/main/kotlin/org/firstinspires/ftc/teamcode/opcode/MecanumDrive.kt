@@ -3,10 +3,11 @@ package org.firstinspires.ftc.teamcode.opcode
 import com.qualcomm.robotcore.eventloop.opmode.OpMode
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp
 import com.qualcomm.robotcore.hardware.DcMotor
+import com.qualcomm.robotcore.hardware.Servo
+import kotlin.math.round
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit
 import org.firstinspires.ftc.teamcode.Robot
-import kotlin.math.round
 
 @TeleOp(name = "Mecanum Drive", group = "Robot")
 class MecanumDrive : OpMode() {
@@ -16,6 +17,7 @@ class MecanumDrive : OpMode() {
 
     private lateinit var robot: Robot
     private lateinit var launcher: DcMotor
+    private lateinit var servo: Servo
 
     private var launcherPower = 0.0
     private var dpadUpWasPressed = false
@@ -24,6 +26,7 @@ class MecanumDrive : OpMode() {
     override fun init() {
         robot = Robot(hardwareMap)
         launcher = robot.motor("launcher")
+        servo = robot.servo("tomServo", initialPosition = 0.0)
     }
 
     override fun loop() {
@@ -31,13 +34,14 @@ class MecanumDrive : OpMode() {
 
         robot.odometry.update()
         robot.drive(
-            -gamepad1.left_stick_y.toDouble(),
-            gamepad1.left_stick_x.toDouble(),
-            gamepad1.right_stick_x.toDouble()
+                -gamepad1.left_stick_y.toDouble(),
+                gamepad1.left_stick_x.toDouble(),
+                gamepad1.right_stick_x.toDouble()
         )
         launcher.power = launcherPower
 
         telemetry.addData("Launcher power", "%.2f", launcherPower)
+        telemetry.addData("Servo position", "%.2f", servo.position)
         telemetry.addData("Odometry status", robot.odometry.deviceStatus)
         telemetry.addData("X position", "%.2f m", robot.odometry.x(DistanceUnit.METER))
         telemetry.addData("Y position", "%.2f m", robot.odometry.y(DistanceUnit.METER))
@@ -54,8 +58,15 @@ class MecanumDrive : OpMode() {
         val dpadDownPressed = gamepad1.dpad_down
 
         var delta = 0.0
-        if (dpadUpPressed && !dpadUpWasPressed) delta += LAUNCHER_POWER_STEP
-        if (dpadDownPressed && !dpadDownWasPressed) delta -= LAUNCHER_POWER_STEP
+        if (dpadUpPressed && !dpadUpWasPressed) {
+            delta += LAUNCHER_POWER_STEP
+            servo.position = 1.0
+        }
+
+        if (dpadDownPressed && !dpadDownWasPressed) {
+            delta -= LAUNCHER_POWER_STEP
+            servo.position = 0.0
+        }
 
         dpadUpWasPressed = dpadUpPressed
         dpadDownWasPressed = dpadDownPressed

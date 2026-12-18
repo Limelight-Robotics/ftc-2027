@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.hardware.DcMotor
 import com.qualcomm.robotcore.hardware.DcMotorSimple
 import com.qualcomm.robotcore.hardware.HardwareDevice
 import com.qualcomm.robotcore.hardware.HardwareMap
+import com.qualcomm.robotcore.hardware.Servo
 import java.lang.reflect.Proxy
 import java.util.Collections
 import kotlin.math.abs
@@ -18,9 +19,12 @@ open class Robot(
 
     private val customMotors = mutableMapOf<String, DcMotor>()
     private val missingMotors = mutableMapOf<String, DcMotor>()
+    private val customServos = mutableMapOf<String, Servo>()
+    private val missingServos = mutableMapOf<String, Servo>()
     private val motorLuts = mutableMapOf<String, MotorLut>()
 
     val motors: Map<String, DcMotor> = Collections.unmodifiableMap(customMotors)
+    val servos: Map<String, Servo> = Collections.unmodifiableMap(customServos)
     val luts: Map<String, MotorLut> = Collections.unmodifiableMap(motorLuts)
 
     private val frontLeftDrive = findMotor("leftFront", reverse = true, mode = DcMotor.RunMode.RUN_USING_ENCODER)
@@ -55,6 +59,37 @@ open class Robot(
             return motor
         }
         return missingMotors.getOrPut(name) { noOpMotor(deviceName) }
+    }
+
+    /**
+     * Retrieves and configures a [Servo] from [hardwareMap], caching it under [name].
+     * Returns a no-op [Servo] if [deviceName] is not present in [hardwareMap].
+     *
+     * Example:
+     * ```
+     * val clawServo = robot.servo("claw", initialPosition = 0.0)
+     * ```
+     */
+    fun servo(
+        name: String,
+        deviceName: String = name,
+        reverse: Boolean = false,
+        initialPosition: Double? = null,
+        minPosition: Double? = null,
+        maxPosition: Double? = null,
+        configure: Servo.() -> Unit = {}
+    ): Servo {
+        customServos[name]?.let { return it }
+        missingServos[name]?.let { return it }
+
+        val servo = findServo(deviceName, reverse, initialPosition, minPosition, maxPosition, configure)
+        if (servo != null) {
+            customServos[name] = servo
+            return servo
+        }
+        return missingServos.getOrPut(name) {
+            noOpServo(deviceName).applyServoConfig(reverse, initialPosition, minPosition, maxPosition, configure)
+        }
     }
 
     /**
@@ -168,5 +203,84 @@ open class Robot(
                 }
             }
         } as DcMotor
+    }
+
+    private fun findServo(
+        deviceName: String,
+        reverse: Boolean = false,
+        initialPosition: Double? = null,
+        minPosition: Double? = null,
+        maxPosition: Double? = null,
+        configure: Servo.() -> Unit = {}
+    ): Servo? {
+        val servo = hardwareMap.tryGet(Servo::class.java, deviceName) ?: return null
+        return servo.applyServoConfig(reverse, initialPosition, minPosition, maxPosition, configure)
+    }
+
+    private fun Servo.applyServoConfig(
+        reverse: Boolean,
+        initialPosition: Double?,
+        minPosition: Double?,
+        maxPosition: Double?,
+        configure: Servo.() -> Unit
+    ): Servo {
+        direction = if (reverse) Servo.Direction.REVERSE else Servo.Direction.FORWARD
+        if (minPosition != null || maxPosition != null) {
+            scaleRange(minPosition ?: Servo.MIN_POSITION, maxPosition ?: Servo.MAX_POSITION)
+        }
+        if (initialPosition != null) {
+            require(initialPosition.isFinite()) { "Initial servo position must be finite, got $initialPosition" }
+            position = initialPosition.coerceIn(Servo.MIN_POSITION, Servo.MAX_POSITION)
+        }
+        configure()
+        return this
+    }
+
+    private fun noOpServo(deviceName: String): Servo {
+        var currentDirection = Servo.Direction.FORWARD
+        var currentPosition = 0.0
+
+        return Proxy.newProxyInstance(
+            Servo::class.java.classLoader,
+            arrayOf(Servo::class.java)
+        ) { proxy, method, args ->
+            when (method.name) {
+                "setDirection" -> {
+                    currentDirection = args!![0] as Servo.Direction
+                    null
+                }
+                "getDirection" -> currentDirection
+                "setPosition" -> {
+                    val requested = args!![0] as Double
+                    if (requested.isFinite()) {
+                        currentPosition = requested.coerceIn(Servo.MIN_POSITION, Servo.MAX_POSITION)
+                    }
+                    null
+                }
+                "getPosition" -> currentPosition
+                "scaleRange" -> {
+                    val min = (args!![0] as Double).coerceIn(Servo.MIN_POSITION, Servo.MAX_POSITION)
+                    val max = (args[1] as Double).coerceIn(Servo.MIN_POSITION, Servo.MAX_POSITION)
+                    require(min < max) { "min must be less than max" }
+                    null
+                }
+                "resetDeviceConfigurationForOpMode" -> {
+                    currentDirection = Servo.Direction.FORWARD
+                    null
+                }
+                "toString" -> "NoOpServo($deviceName)"
+                "hashCode" -> System.identityHashCode(proxy)
+                "equals" -> proxy === args?.firstOrNull()
+                else -> when (method.returnType) {
+                    Double::class.javaPrimitiveType -> 0.0
+                    Int::class.javaPrimitiveType -> 0
+                    Boolean::class.javaPrimitiveType -> false
+                    String::class.java -> deviceName
+                    Servo.Direction::class.java -> Servo.Direction.FORWARD
+                    HardwareDevice.Manufacturer::class.java -> HardwareDevice.Manufacturer.Unknown
+                    else -> null
+                }
+            }
+        } as Servo
     }
 }

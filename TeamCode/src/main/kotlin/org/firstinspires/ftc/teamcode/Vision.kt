@@ -26,22 +26,26 @@ class Vision(hardwareMap: HardwareMap) {
     private val rotateGain = 1.0
     private val drivePowerMultiplier = 0.25
 
-    private val limelight = hardwareMap.get(Limelight3A::class.java, "limelight")
+    private val limelight: Limelight3A? = hardwareMap.tryGet(Limelight3A::class.java, "limelight")
+
+    val isAvailable: Boolean
+        get() = limelight != null
 
     fun start(pipeline: Int = 0) {
-        limelight.pipelineSwitch(pipeline)
-        limelight.start()
+        val device = limelight ?: return
+        device.pipelineSwitch(pipeline)
+        device.start()
     }
 
     fun stop() {
-        limelight.stop()
+        limelight?.stop()
     }
 
     fun latestAprilTag(tagId: Int = -1): AprilTagTarget? {
-        val result = limelight.latestResult ?: return null
+        val result = limelight?.latestResult ?: return null
         if (!result.isValid) return null
 
-        val fiducial = result.getFiducialResults()
+        val fiducial = result.fiducialResults
             .firstOrNull { tagId < 0 || it.fiducialId == tagId }
             ?: return null
         val position = fiducial.targetPoseRobotSpace.position
